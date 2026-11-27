@@ -145,3 +145,35 @@ export function cardName(card: Card): string {
   if (card.suit === "J") return card.rank === BIG_JOKER ? "Big Joker" : "Small Joker";
   return `${rankLabel(card.rank)}${SUIT_SYMBOL[card.suit]}`;
 }
+
+export interface Component {
+  cards: Card[];
+  pairs: number;
+  top: number;
+}
+
+export function decompose(cards: Card[], ctx: TrumpContext): Component[] {
+  const value = (c: Card) => cardValue(c, ctx);
+  const pairs = pairsOf(cards).sort((a, b) => value(a[0]) - value(b[0]));
+  const inPairs = new Set(pairs.flat().map((c) => c.id));
+  const components: Component[] = [];
+  const extra: Card[][] = [];
+  let run: Card[][] = [];
+  const flush = () => {
+    if (run.length) components.push({ cards: run.flat(), pairs: run.length, top: value(run[run.length - 1][0]) });
+    run = [];
+  };
+  for (const pair of pairs) {
+    const last = run.length ? value(run[run.length - 1][0]) : null;
+    if (last === null || value(pair[0]) === last + 1) run.push(pair);
+    else if (value(pair[0]) === last) extra.push(pair);
+    else {
+      flush();
+      run = [pair];
+    }
+  }
+  flush();
+  for (const pair of extra) components.push({ cards: pair, pairs: 1, top: value(pair[0]) });
+  for (const c of cards) if (!inPairs.has(c.id)) components.push({ cards: [c], pairs: 0, top: value(c) });
+  return components;
+}

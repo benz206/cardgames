@@ -1,9 +1,12 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-table: var(--table);
-  --color-table-edge: var(--table-edge);
+  --color-bg: var(--bg);
+  --color-felt: var(--felt);
+  --color-felt-edge: var(--felt-edge);
+  --color-rail: var(--rail);
   --color-panel: var(--panel);
+  --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
@@ -11,16 +14,17 @@
   --color-card: var(--card);
   --color-card-red: var(--card-red);
   --color-card-black: var(--card-black);
-  --color-back: var(--back);
-  --color-back-2: var(--back-2);
-  --color-playable: var(--playable);
+  --color-us: var(--us);
+  --color-them: var(--them);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --animate-shake: shake 0.3s ease-in-out;
-  --animate-deal: deal-in 0.25s ease-out;
-  --animate-play-in: play-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-collect: collect 0.4s ease-in 0.85s forwards;
+  --animate-deal: deal-in 0.28s ease-out;
+  --animate-play-in: play-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-collect: collect 0.4s ease-in 0.8s forwards;
   --animate-pop: pop 0.25s ease-out;
+  --animate-fly: fly 0.35s ease-in forwards;
+  --animate-countdown: countdown var(--think, 1s) linear forwards;
 }
 
 @keyframes shake {
@@ -29,19 +33,28 @@
 }
 
 @keyframes deal-in {
-  from { transform: translateY(-48px) rotate(-6deg); opacity: 0; }
+  from { transform: translateY(-60px) scale(0.8); opacity: 0; }
 }
 
 @keyframes play-in {
-  from { transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.85); opacity: 0; }
+  from { transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.8); opacity: 0; }
 }
 
 @keyframes collect {
-  to { transform: translate(var(--to-x, 0), var(--to-y, 0)) scale(0.6); opacity: 0; }
+  to { transform: translate(var(--to-x, 0), var(--to-y, 0)) scale(0.5); opacity: 0; }
 }
 
 @keyframes pop {
   from { transform: scale(0.9); opacity: 0; }
+}
+
+@keyframes fly {
+  to { transform: translate(var(--to-x, 0), var(--to-y, 0)) rotate(25deg) scale(0.7); opacity: 0; }
+}
+
+@keyframes countdown {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 100; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -52,68 +65,54 @@
   }
 }
 
-[data-theme="jade"] {
-  --table: #17734a;
-  --table-edge: #0a3a25;
-  --panel: rgb(0 0 0 / 0.28);
-  --ink: #f2f7f3;
-  --muted: #a9cdb8;
-  --accent: #f6c445;
-  --accent-ink: #2a1e00;
-  --card: #fffdf6;
-  --card-red: #c5221f;
-  --card-black: #1b1f24;
-  --back: #8f1d22;
-  --back-2: #c9a227;
-  --playable: #7cf0b1;
+[data-theme] {
+  --bg: #07090d;
+  --rail: #14161c;
+  --panel: rgb(255 255 255 / 0.04);
+  --line: rgb(255 255 255 / 0.08);
+  --ink: #eef2f7;
+  --muted: #8b94a7;
+  --card: #fdfdfb;
+  --card-red: #d4213d;
+  --card-black: #161a22;
+  --us: #38bdf8;
+  --them: #fb7185;
 }
 
-[data-theme="midnight"] {
-  --table: #1f2a52;
-  --table-edge: #070b1c;
-  --panel: rgb(255 255 255 / 0.07);
-  --ink: #e8ecff;
-  --muted: #94a0cc;
-  --accent: #5ee1f2;
-  --accent-ink: #04222a;
-  --card: #f4f6ff;
-  --card-red: #e0335d;
-  --card-black: #151a33;
-  --back: #2c3a8c;
-  --back-2: #5ee1f2;
-  --playable: #5ee1f2;
+[data-theme="emerald"] {
+  --felt: #13865b;
+  --felt-edge: #053524;
+  --accent: #fbbf24;
+  --accent-ink: #261a00;
+  --back: #0f5c40;
+  --back-2: #fbbf24;
 }
 
-[data-theme="lacquer"] {
-  --table: #8c1c1c;
-  --table-edge: #3a0707;
-  --panel: rgb(0 0 0 / 0.3);
-  --ink: #fff4e0;
-  --muted: #e8b9a0;
-  --accent: #f3c25b;
-  --accent-ink: #3a1c00;
-  --card: #fff8ea;
-  --card-red: #b3121b;
-  --card-black: #231710;
-  --back: #1a1a1a;
-  --back-2: #d4a440;
-  --playable: #ffd77a;
+[data-theme="sapphire"] {
+  --felt: #2457c5;
+  --felt-edge: #081a45;
+  --accent: #67e8f9;
+  --accent-ink: #032a30;
+  --back: #1e3a8a;
+  --back-2: #67e8f9;
 }
 
-[data-theme="paper"] {
-  --table: #efe6d2;
-  --table-edge: #cdbf9f;
-  --panel: rgb(80 60 20 / 0.08);
-  --ink: #2b2418;
-  --muted: #7a6b52;
-  --accent: #2f5d8a;
-  --accent-ink: #ffffff;
-  --card: #ffffff;
-  --card-red: #c0392b;
-  --card-black: #1f2328;
-  --back: #2f5d8a;
-  --back-2: #e9dfc8;
-  --playable: #2f5d8a;
+[data-theme="ruby"] {
+  --felt: #a0192f;
+  --felt-edge: #3b0710;
+  --accent: #fcd34d;
+  --accent-ink: #2e1f00;
+  --back: #7f1d1d;
+  --back-2: #fcd34d;
+}
+
+[data-theme="onyx"] {
+  --felt: #3a3550;
+  --felt-edge: #121019;
+  --accent: #a78bfa;
+  --accent-ink: #160b33;
+  --back: #2e2a44;
+  --back-2: #a78bfa;
 }
 
 body {

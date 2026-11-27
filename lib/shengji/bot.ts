@@ -11,7 +11,7 @@ import {
   tractorsOf,
   totalPoints,
 } from "./cards";
-import { Declaration, DeclareOption, Play, declareOptions, team, trickWinner } from "./rules";
+import { Declaration, DeclareOption, Play, declareOptions, team, throwBeatenBy, trickWinner } from "./rules";
 
 function cost(cards: Card[], ctx: TrumpContext): number {
   return cards.reduce((sum, c) => sum + cardValue(c, ctx) + (isTrump(c, ctx) ? 16 : 0) + cardPoints(c) * 3, 0);
@@ -29,7 +29,8 @@ function combinations<T>(items: T[], k: number): T[][] {
 export function legalFollows(hand: Card[], lead: Card[], ctx: TrumpContext): Card[][] {
   const n = lead.length;
   const suit = effSuit(lead[0], ctx);
-  const k = classify(lead, ctx)!.pairs;
+  const shape = classify(lead, ctx);
+  const k = shape?.pairs ?? pairsOf(lead).length;
   const inSuit = hand.filter((c) => effSuit(c, ctx) === suit);
   const fills = (pool: Card[], need: number): Card[][] => {
     const junk = [...pool].sort(byCost(ctx)).slice(0, need);
@@ -42,20 +43,26 @@ export function legalFollows(hand: Card[], lead: Card[], ctx: TrumpContext): Car
     const options = fills(others, n - inSuit.length).map((f) => [...inSuit, ...f]);
     if (inSuit.length === 0 && suit !== "T") {
       const trumps = others.filter((c) => isTrump(c, ctx));
-      if (k === 0) options.push(...trumps.map((c) => [c]));
+      if (!shape) {
+        if (trumps.length >= n) options.push([...trumps].sort(byCost(ctx)).slice(0, n));
+      } else if (k === 0) options.push(...trumps.map((c) => [c]));
       else if (k === 1) options.push(...pairsOf(trumps));
       else options.push(...tractorsOf(trumps, ctx, k));
     }
     return options;
   }
-  if (k === 0) return inSuit.map((c) => [c]);
-  const tractors = k >= 2 ? tractorsOf(inSuit, ctx, k) : [];
+  if (k === 0) return n === 1 ? inSuit.map((c) => [c]) : fills(inSuit, n);
+  const tractors = shape && k >= 2 ? tractorsOf(inSuit, ctx, k) : [];
   if (tractors.length) return tractors;
   const pairs = pairsOf(inSuit);
-  if (pairs.length >= k) return combinations(pairs, k).slice(0, 600).map((c) => c.flat());
-  const pairIds = new Set(pairs.flat().map((c) => c.id));
-  const rest = inSuit.filter((c) => !pairIds.has(c.id));
-  return fills(rest, n - pairs.length * 2).map((f) => [...pairs.flat(), ...f]);
+  const withFill = (chosen: Card[][]) => {
+    const used = new Set(chosen.flat().map((c) => c.id));
+    const rest = inSuit.filter((c) => !used.has(c.id));
+    const need = n - chosen.length * 2;
+    return need ? fills(rest, need).map((f) => [...chosen.flat(), ...f]) : [chosen.flat()];
+  };
+  if (pairs.length >= k) return combinations(pairs, k).slice(0, 300).flatMap(withFill);
+  return withFill(pairs);
 }
 
 function higherUnseen(card: Card, unseen: Card[], ctx: TrumpContext, needPair: boolean): boolean {
@@ -65,9 +72,17 @@ function higherUnseen(card: Card, unseen: Card[], ctx: TrumpContext, needPair: b
   return needPair ? pairsOf(higher).length > 0 : higher.length > 0;
 }
 
-export function botLead(hand: Card[], ctx: TrumpContext, unseen: Card[], defending: boolean): Card[] {
+export function botLead(hand: Card[], ctx: TrumpContext, unseen: Card[], defending: boolean, throws: boolean): Card[] {
   const plain = hand.filter((c) => !isTrump(c, ctx));
   const trumps = hand.filter((c) => isTrump(c, ctx));
+
+  if (throws) {
+    const suits = [...new Set(hand.map((c) => effSuit(c, ctx)))].sort((a, b) => (a === "T" ? 1 : 0) - (b === "T" ? 1 : 0));
+    for (const suit of suits) {
+      const cards = hand.filter((c) => effSuit(c, ctx) === suit);
+      if (cards.length >= 2 && !classify(cards, ctx) && !throwBeatenBy(cards, unseen, ctx)) return cards;
+    }
+  }
 
   for (let k = 4; k >= 2; k--) {
     const tractors = tractorsOf(plain, ctx, k);
